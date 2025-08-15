@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>RCW-E25 • Démo HTML</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{--bg:#0b1220;--card:#121a2b;--muted:#8aa2c0;--acc:#46b3ff;--ok:#29c17e;--warn:#ffb020;--err:#ff6b6b}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b1220,#0f1630);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,"Noto Sans",sans-serif;color:#e6eef8}
+    header{padding:18px 22px;border-bottom:1px solid #1f2a44;display:flex;gap:12px;align-items:center;justify-content:space-between}
+    header h1{margin:0;font-size:18px;font-weight:600;letter-spacing:.2px}
+    .tag{padding:3px 8px;border-radius:999px;background:#1a2540;color:#cfe2ff;border:1px solid #243154;font-size:12px}
+    main{max-width:1100px;margin:28px auto;padding:0 16px 40px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+    .card{background:var(--card);border:1px solid #1f2a44;border-radius:14px;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+    h2{margin:0 0 10px 0;font-size:18px}
+    h3{margin:12px 0 10px 0;font-size:16px;color:#cfe2ff}
+    label{display:block;margin:10px 0 6px;color:#cfe2ff;font-size:13px}
+    input,select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #2a375c;background:#0f1630;color:#dfe9f8;outline:none}
+    input:focus,select:focus{border-color:#365089;box-shadow:0 0 0 3px rgba(70,179,255,.18)}
+    button{border:1px solid #2a375c;background:#162241;color:#e6eef8;padding:10px 14px;border-radius:10px;cursor:pointer}
+    button.primary{background:#163255;border-color:#2b5d8f}
+    button.success{background:#123b2b;border-color:#1f6a4c}
+    button.warn{background:#3b2b12;border-color:#7a5a22}
+    button.danger{background:#3b1212;border-color:#7a2222}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{padding:8px 10px;border-bottom:1px solid #243154;font-size:13px}
+    th{color:#cfe2ff;text-align:left}
+    .muted{color:var(--muted);font-size:12px}
+    .hidden{display:none}
+    .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2a375c;background:#151f36;font-size:12px}
+    .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:-8px 0 8px}
+    .spacer{flex:1}
+    .msg{margin-top:8px;font-size:13px}
+    a.btn{padding:6px 10px;border-radius:8px;border:1px solid #2a375c;background:#14203a;color:#dbe9ff;text-decoration:none}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="row" style="gap:10px;align-items:center">
+      <h1>RCW-E25 API (démo)</h1>
+      <span class="tag" id="api-url"></span>
+    </div>
+    <div class="row" id="userBar">
+      <span class="tag" id="roleTag">non connecté</span>
+      <button class="danger" id="btnLogout" onclick="logout()" title="Déconnexion">Se déconnecter</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Connexion -->
+    <section id="loginView" class="card">
+      <h2>Connexion</h2>
+      <p class="muted">Utilise un compte créé dans Swagger (ex: <b>agent@rcw.com</b> / <b>Agent-12345</b> ou <b>superviseur@rcw.com</b> / <b>Super-12345</b>).</p>
+      <form id="loginForm" onsubmit="doLogin(event)">
+        <label>Email</label>
+        <input type="email" id="loginEmail" placeholder="agent@rcw.com" value="agent@rcw.com" required />
+        <label>Mot de passe</label>
+        <input type="password" id="loginPwd" placeholder="••••••••" value="Agent-12345" required />
+        <div class="row" style="margin-top:12px">
+          <button class="primary" type="submit">Se connecter</button>
+        </div>
+        <div id="loginMsg" class="msg"></div>
+      </form>
+    </section>
+
+    <!-- App -->
+    <section id="appView" class="hidden">
+      <div class="bar">
+        <button onclick="showTab('tabDashboard')">Dashboard</button>
+        <button onclick="showTab('tabTx')">Transactions</button>
+        <button onclick="showTab('tabRates')">Taux</button>
+        <button onclick="showTab('tabAlerts')">Alertes</button>
+        <span class="spacer"></span>
+        <span class="muted">Rôle: <b id="whoami"></b></span>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div id="tabDashboard" class="card">
+        <h2>Tableau de bord</h2>
+        <div id="dashboardBox" class="muted">Chargement…</div>
+      </div>
+
+      <!-- TRANSACTIONS -->
+      <div id="tabTx" class="card hidden">
+        <h2>Transactions</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Nouvelle transaction</h3>
+            <form id="txForm" onsubmit="createTx(event)">
+              <label>Nom client</label>
+              <input id="txClient" required placeholder="John Doe" />
+              <label>Téléphone</label>
+              <input id="txPhone" placeholder="514-555-0000" />
+              <div class="row">
+                <div style="flex:1">
+                  <label>Montant</label>
+                  <input id="txAmount" type="number" step="0.01" required value="6200" />
+                </div>
+                <div style="width:140px">
+                  <label>Devise</label>
+                  <input id="txCurrency" value="EUR" />
+                </div>
+              </div>
+              <div class="row">
+                <div style="flex:1">
+                  <label>Service</label>
+                  <select id="txService">
+                    <option>RIA</option>
+                    <option selected>WU</option>
+                    <option>MG</option>
+                  </select>
+                </div>
+                <div style="flex:1">
+                  <label>Référence externe</label>
+                  <input id="txRef" placeholder="WU-2025-0001" />
+                </div>
+              </div>
+              <div class="row">
+                <div style="flex:1">
+                  <label>Pays origine</label>
+                  <input id="txFrom" value="CA" />
+                </div>
+                <div style="flex:1">
+                  <label>Pays destination</label>
+                  <input id="txTo" value="FR" />
+                </div>
+              </div>
+              <div class="row" style="margin-top:10px">
+                <button class="success" type="submit">Créer</button>
+              </div>
+              <div id="txCreateMsg" class="msg"></div>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>Liste</h3>
+            <div class="row">
+              <input id="fltClient" placeholder="Filtrer par client…" />
+              <select id="fltService">
+                <option value="">Service (tous)</option>
+                <option>RIA</option><option>WU</option><option>MG</option>
+              </select>
+              <select id="fltStatus">
+                <option value="">Statut (tous)</option>
+                <option>EN_ATTENTE</option>
+                <option>VALIDEE</option>
+                <option>ANNULEE</option>
+              </select>
+              <button class="primary" onclick="loadTx()">Actualiser</button>
+            </div>
+            <div style="overflow:auto">
+              <table id="txTable">
+                <thead>
+                  <tr><th>ID</th><th>Client</th><th>Montant</th><th>Service</th><th>Statut</th><th>Actions</th></tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="muted" style="margin-top:6px">* Le reçu PDF utilise le token courant.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RATES -->
+      <div id="tabRates" class="card hidden">
+        <h2>Taux de change <span class="muted">(réservé superviseur)</span></h2>
+        <form id="rateForm" onsubmit="previewConversion(event)">
+          <div class="row">
+            <div style="flex:1">
+              <label>Base</label>
+              <input id="rateBase" value="EUR" />
+            </div>
+            <div style="flex:1">
+              <label>Cible</label>
+              <input id="rateTarget" value="XOF" />
+            </div>
+            <div style="flex:1">
+              <label>Taux</label>
+              <input id="rateValue" type="number" step="0.0001" value="655.957" />
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="primary" type="submit">Convertir</button>
+            <button class="success" type="button" onclick="saveRate()">Enregistrer</button>
+          </div>
+          <div id="ratePreview" class="msg"></div>
+          <div id="rateMsg" class="msg"></div>
+        </form>
+      </div>
+
+      <!-- ALERTS -->
+      <div id="tabAlerts" class="card hidden">
+        <h2>Alertes <span class="muted">(superviseur)</span></h2>
+        <div class="row">
+          <button class="primary" onclick="loadAlerts()">Actualiser</button>
+        </div>
+        <table id="alertsTable" style="margin-top:10px">
+          <thead><tr><th>ID</th><th>Type</th><th>Niveau</th><th>Client</th><th>Montant</th><th>Service</th><th>Statut</th><th>Actions</th></tr></thead>
+        <tbody></tbody>
+        </table>
+        <div id="alertsMsg" class="msg"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // === CONFIG ===
+    const API = "http://127.0.0.1:8000/api/v1"; // adapte si besoin
+    document.getElementById("api-url").textContent = API;
+
+    // === UTIL ===
+    const $ = (q, el=document) => el.querySelector(q);
+    const $$ = (q, el=document) => [...el.querySelectorAll(q)];
+    const roleTag = $("#roleTag");
+    const whoami = $("#whoami");
+
+    function decodeRoleFromJWT(token){
+      try{ return JSON.parse(atob(token.split('.')[1]))?.role ?? null; }
+      catch{ return null; }
+    }
+    function getToken(){ return localStorage.getItem("token"); }
+    function setToken(t){ localStorage.setItem("token", t); }
+    function clearToken(){ localStorage.removeItem("token"); }
+
+    async function apiFetch(path, opts={}){
+      const headers = opts.headers || {};
+      headers["Accept"] = "application/json";
+      if (!(opts.body instanceof FormData) && !headers["Content-Type"]){
+        headers["Content-Type"] = "application/json";
+      }
+      const tok = getToken();
+      if (tok) headers["Authorization"] = "Bearer " + tok;
+      const res = await fetch(API + path, {...opts, headers});
+      if (!res.ok){
+        const msg = await safeText(res);
+        throw new Error(msg || res.statusText);
+      }
+      const ct = res.headers.get("content-type") || "";
+      if (ct.includes("application/json")) return res.json();
+      return res.blob();
+    }
+    async function safeText(res){ try{ return await res.text(); }catch{ return ""; } }
+
+    function show(el, yes){ el.classList.toggle("hidden", !yes); }
+    function setConnectedUI(){
+      const tok = getToken();
+      if (!tok){
+        show($("#loginView"), true);
+        show($("#appView"), false);
+        roleTag.textContent = "non connecté";
+        whoami.textContent = "-";
+        return;
+      }
+      const role = decodeRoleFromJWT(tok);
+      roleTag.textContent = role ? "connecté: " + role : "connecté";
+      whoami.textContent = role || "—";
+      show($("#loginView"), false);
+      show($("#appView"), true);
+
+      // Droits: tabs rates/alerts visibles uniquement pour superviseur
+      const isSuper = role === "superviseur";
+      $("#tabRates").style.display   = isSuper ? "" : "none";
+      $("#tabAlerts").style.display  = isSuper ? "" : "none";
+
+      loadDashboard();
+      loadTx();
+      if (isSuper) loadAlerts();
+    }
+    function logout(){
+      clearToken();
+      setConnectedUI();
+    }
+    function showTab(id){
+      ["tabDashboard","tabTx","tabRates","tabAlerts"].forEach(t => show($("#"+t), t===id));
+    }
+
+    // === AUTH ===
+    async function doLogin(e){
+      e.preventDefault();
+      $("#loginMsg").textContent = "";
+      const email = $("#loginEmail").value.trim();
+      const pwd = $("#loginPwd").value;
+
+      // OAuth2 form: username + password
+      const body = new URLSearchParams();
+      body.append("username", email);
+      body.append("password", pwd);
+
+      try{
+        // Chemin de ton API: adapte /login ou /auth/login selon ton backend
+        const res = await fetch(API + "/login", { method:"POST", headers:{ "Accept":"application/json" }, body });
+        if(!res.ok){ throw new Error((await res.text()) || res.statusText); }
+        const data = await res.json();
+        setToken(data.access_token);
+        setConnectedUI();
+      }catch(err){
+        $("#loginMsg").textContent = "Erreur connexion: " + (err.message || err);
+      }
+    }
+
+    // === DASHBOARD ===
+    async function loadDashboard(){
+      const box = $("#dashboardBox");
+      box.textContent = "Chargement…";
+      try{
+        const data = await apiFetch("/dashboard/summary");
+        box.innerHTML = `
+          <div class="grid">
+            <div class="card">
+              <h3>Total</h3>
+              <div style="font-size:28px;font-weight:700">${(data.total_transactions ?? 0)} transactions</div>
+            </div>
+            <div class="card">
+              <h3>Montant par service</h3>
+              <pre class="muted" style="white-space:pre-wrap">${JSON.stringify(data.amount_by_service, null, 2)}</pre>
+            </div>
+            <div class="card">
+              <h3>Montant par devise</h3>
+              <pre class="muted" style="white-space:pre-wrap">${JSON.stringify(data.amount_by_currency, null, 2)}</pre>
+            </div>
+            <div class="card">
+              <h3>Par statut</h3>
+              <pre class="muted" style="white-space:pre-wrap">${JSON.stringify(data.count_by_status, null, 2)}</pre>
+            </div>
+          </div>`;
+      }catch(err){
+        box.textContent = "Erreur: " + (err.message || err);
+      }
+    }
+
+    // === TRANSACTIONS ===
+    async function createTx(e){
+      e.preventDefault();
+      $("#txCreateMsg").textContent = "";
+      const payload = {
+        client_name: $("#txClient").value.trim(),
+        client_phone: $("#txPhone").value.trim() || null,
+        amount: parseFloat($("#txAmount").value),
+        currency: $("#txCurrency").value.trim().toUpperCase(),
+        service: $("#txService").value,
+        external_ref: $("#txRef").value.trim() || null,
+        country_from: $("#txFrom").value.trim().toUpperCase() || null,
+        country_to: $("#txTo").value.trim().toUpperCase() || null,
+      };
+      try{
+        const data = await apiFetch("/transactions", { method:"POST", body: JSON.stringify(payload) });
+        $("#txCreateMsg").textContent = "Créée: ID " + data.id;
+        loadTx();
+      }catch(err){
+        $("#txCreateMsg").textContent = "Erreur création: " + (err.message || err);
+      }
+    }
+
+    async function loadTx(){
+      const params = new URLSearchParams();
+      const c = $("#fltClient").value.trim(); if (c) params.append("client", c);
+      const s = $("#fltService").value;       if (s) params.append("service", s);
+      const st= $("#fltStatus").value;        if (st) params.append("statut", st);
+
+      try{
+        const list = await apiFetch("/transactions" + (params.toString()?`?${params}`:""));
+        const tb = $("#txTable tbody");
+        tb.innerHTML = "";
+        const role = decodeRoleFromJWT(getToken() || "");
+        const isSuper = role === "superviseur";
+        list.forEach(tx => {
+          const tr = document.createElement("tr");
+          const status = tx.status ?? tx.statut ?? "-";
+          tr.innerHTML = `
+            <td>${tx.id}</td>
+            <td>${tx.client_name}</td>
+            <td>${tx.amount} ${tx.currency}</td>
+            <td>${tx.service}</td>
+            <td><span class="pill">${status}</span></td>
+            <td class="row">
+              <a href="#" class="btn" onclick="openReceipt(${tx.id})">Reçu PDF</a>
+              ${isSuper
+                ? `<button class="success" onclick="updateTxStatus(${tx.id}, 'VALIDEE')">Valider</button>
+                   <button class="danger" onclick="updateTxStatus(${tx.id}, 'ANNULEE')">Annuler</button>`
+                : `<span class="muted">—</span>`
+              }
+            </td>`;
+          tb.appendChild(tr);
+        });
+      }catch(err){
+        alert("Erreur chargement transactions: " + (err.message || err));
+      }
+    }
+
+    async function updateTxStatus(id, to){
+      try{
+        await apiFetch(`/transactions/${id}/status`, {
+          method: "POST",
+          body: JSON.stringify({ to_status: to, reason: to==="VALIDEE"?"OK":"Annulée via UI" })
+        });
+        loadTx();
+        loadDashboard();
+      }catch(err){
+        alert("Erreur mise à jour: " + (err.message || err));
+      }
+    }
+
+    async function openReceipt(id){
+      try{
+        const blob = await apiFetch(`/transactions/${id}/receipt?format=pdf`, { method:"GET" });
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank");
+        setTimeout(()=>URL.revokeObjectURL(url), 10000);
+      }catch(err){
+        alert("Erreur reçu: " + (err.message || err));
+      }
+    }
+
+    // === RATES (superviseur) ===
+    function showRatePreview(text){ $("#ratePreview").textContent = text; }
+
+    function currentConversionSample(){
+      // petit exemple de conversion pour afficher un aperçu
+      const amount = 100; // montant d’exemple
+      const rate = parseFloat($("#rateValue").value || "0");
+      if (!rate || isNaN(rate)) return null;
+      return { amount, converted: Math.round(amount * rate * 100)/100 };
+    }
+
+    function previewConversion(e){
+      e.preventDefault();
+      $("#rateMsg").textContent = "";
+      const base = $("#rateBase").value.trim().toUpperCase();
+      const tgt  = $("#rateTarget").value.trim().toUpperCase();
+      const rate = parseFloat($("#rateValue").value);
+      if (!base || !tgt || !rate){ showRatePreview("Complète base/cible/taux."); return; }
+      const sample = currentConversionSample();
+      if (sample){
+        showRatePreview(`Aperçu: ${sample.amount} ${base} → ${sample.converted} ${tgt} (taux ${rate})`);
+      }else{
+        showRatePreview("Taux invalide.");
+      }
+    }
+
+    async function saveRate(){
+      $("#rateMsg").textContent = "";
+      const payload = {
+        base_currency: $("#rateBase").value.trim().toUpperCase(),
+        target_currency: $("#rateTarget").value.trim().toUpperCase(),
+        rate: parseFloat($("#rateValue").value),
+        source: "manual",
+      };
+      if (!payload.base_currency || !payload.target_currency || !payload.rate){
+        $("#rateMsg").textContent = "Champs incomplets.";
+        return;
+      }
+      try{
+        const data = await apiFetch("/rates", { method:"POST", body: JSON.stringify(payload) });
+        $("#rateMsg").textContent = "Taux enregistré (#"+data.id+")";
+      }catch(err){
+        $("#rateMsg").textContent = "Erreur: " + (err.message || err);
+      }
+    }
+
+    // === ALERTS (superviseur) ===
+    async function loadAlerts(){
+      $("#alertsMsg").textContent = "";
+      try{
+        const items = await apiFetch("/alerts");
+        const tb = $("#alertsTable tbody"); tb.innerHTML = "";
+        items.forEach(a => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${a.id}</td>
+            <td>${a.type}</td>
+            <td>${a.level ?? "-"}</td>
+            <td>${a.client_name ?? "-"}</td>
+            <td>${a.amount ?? "-"}</td>
+            <td>${a.service ?? "-"}</td>
+            <td>${a.statut}</td>
+            <td>
+              ${a.statut === "OPEN"
+                ? `<button class="success" onclick="resolveAlert(${a.id})">Résoudre</button>`
+                : `<span class="muted">—</span>`
+              }
+            </td>`;
+          tb.appendChild(tr);
+        });
+      }catch(err){
+        $("#alertsMsg").textContent = "Erreur: " + (err.message || err);
+      }
+    }
+    async function resolveAlert(id){
+      try{
+        await apiFetch(`/alerts/${id}/resolve`, { method:"POST" });
+        loadAlerts();
+      }catch(err){
+        alert("Erreur résolution: " + (err.message || err));
+      }
+    }
+
+    // Init
+    setConnectedUI();
+    showTab("tabDashboard");
+  </script>
+</body>
+</html>
